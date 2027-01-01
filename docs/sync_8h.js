@@ -15,6 +15,5 @@ var sync_8h =
     [ "signalCond", "sync_8h.html#a9d76e9a165633acca4f8abc14cddf84d", null ],
     [ "broadcastCond", "sync_8h.html#a1baf705710d6e0fe1ce246dd41aa5c4f", null ],
     [ "waitCond", "sync_8h.html#a1d31c2ee6cb88f2768e48267ead9b2a8", null ],
-    [ "waitCondFor", "sync_8h.html#a84a467011c6b82bcac1c01a2db85d4e7", null ],
     [ "getCondNative", "sync_8h.html#a4e8bccbf7bfe3363bd71441b27097b78", null ]
 ];

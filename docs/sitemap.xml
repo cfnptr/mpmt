@@ -5,19 +5,16 @@
   xsi:schemaLocation="http://www.sitemaps.org/schemas/sitemap/0.9
       http://www.sitemaps.org/schemas/sitemap/0.9/sitemap.xsd">
   <url>
-    <loc>https://cfnptr.github.io/mpmt/thread__pool_8h.html</loc>
+    <loc>https://cfnptr.github.io/mpmt/atomic_8h.html</loc>
   </url>
   <url>
     <loc>https://cfnptr.github.io/mpmt/sync_8h.html</loc>
   </url>
   <url>
-    <loc>https://cfnptr.github.io/mpmt/atomic_8h.html</loc>
+    <loc>https://cfnptr.github.io/mpmt/thread_8h.html</loc>
   </url>
   <url>
     <loc>https://cfnptr.github.io/mpmt/thread_8hpp.html</loc>
-  </url>
-  <url>
-    <loc>https://cfnptr.github.io/mpmt/thread_8h.html</loc>
   </url>
   <url>
     <loc>https://cfnptr.github.io/mpmt/md_BUILDING.html</loc>
@@ -119,15 +116,6 @@
     <loc>https://cfnptr.github.io/mpmt/globals.html</loc>
   </url>
   <url>
-    <loc>https://cfnptr.github.io/mpmt/globals.html</loc>
-  </url>
-  <url>
-    <loc>https://cfnptr.github.io/mpmt/globals_func.html</loc>
-  </url>
-  <url>
-    <loc>https://cfnptr.github.io/mpmt/globals_func.html</loc>
-  </url>
-  <url>
     <loc>https://cfnptr.github.io/mpmt/globals_func.html</loc>
   </url>
   <url>
@@ -171,9 +159,6 @@
   </url>
   <url>
     <loc>https://cfnptr.github.io/mpmt/globals_type.html</loc>
-  </url>
-  <url>
-    <loc>https://cfnptr.github.io/mpmt/globals_enum.html</loc>
   </url>
   <url>
     <loc>https://cfnptr.github.io/mpmt/globals_defs.html</loc>

@@ -13,8 +13,8 @@ var thread_8h =
     [ "setMainThread", "thread_8h.html#ab84d0e12ff2fb6bc2d13c2350144cd34", null ],
     [ "isCurrentThreadMain", "thread_8h.html#aee13a099f44ffbebd6d4505cc2357702", null ],
     [ "isThreadMain", "thread_8h.html#a1a3f54e2b119b8f5decc2394508ef7fd", null ],
-    [ "getThreadName", "thread_8h.html#a8b0e3dd73f18c1b792663fccea1c9b6b", null ],
-    [ "setThreadName", "thread_8h.html#a18a93b81422924f54231c0082ca5493d", null ],
+    [ "getThreadName", "thread_8h.html#a5f2770add7febb728e6646eb0a94be68", null ],
+    [ "setThreadName", "thread_8h.html#a266c3c9f031f014fdce2453d7a5ca8f1", null ],
     [ "setThreadForegroundPriority", "thread_8h.html#a785cbb316a4068c4a287b3c4dcdd2b7a", null ],
     [ "setThreadBackgroundPriority", "thread_8h.html#a4e9ff5bb539d1a82155659bae9a76191", null ]
 ];
