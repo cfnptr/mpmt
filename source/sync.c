@@ -13,6 +13,8 @@
 // limitations under the License.
 
 #include "mpmt/sync.h"
+#include "mpmt/atomic.h"
+
 #include <assert.h>
 #include <stdlib.h>
 
@@ -31,9 +33,6 @@
 struct Mutex_T
 {
 	MUTEX handle;
-	#ifndef NDEBUG
-	volatile bool isLocked;
-	#endif
 };
 
 struct Cond_T
@@ -57,19 +56,12 @@ Mutex createMutex()
 	InitializeCriticalSection(&mutex->handle);
 	#endif
 
-	#ifndef NDEBUG
-	mutex->isLocked = false;
-	#endif
 	return mutex;
 }
 void destroyMutex(Mutex mutex)
 {
 	if (!mutex)
 		return;
-
-	#ifndef NDEBUG
-	assert(!mutex->isLocked);
-	#endif
 
 	#if __linux__ || __APPLE__
 	if (pthread_mutex_destroy(&mutex->handle) != 0) abort();
@@ -89,18 +81,10 @@ void lockMutex(Mutex mutex)
 	#elif _WIN32
 	EnterCriticalSection(&mutex->handle);
 	#endif
-
-	#ifndef NDEBUG
-	mutex->isLocked = true;
-	#endif
 }
 void unlockMutex(Mutex mutex)
 {
 	assert(mutex);
-
-	#ifndef NDEBUG
-	mutex->isLocked = false;
-	#endif
 
 	#if __linux__ || __APPLE__
 	if (pthread_mutex_unlock(&mutex->handle) != 0) abort();
@@ -116,11 +100,6 @@ bool tryLockMutex(Mutex mutex)
 	bool result = pthread_mutex_trylock(&mutex->handle) == 0;
 	#elif _WIN32
 	bool result = TryEnterCriticalSection(&mutex->handle) == TRUE;
-	#endif
-
-	#ifndef NDEBUG
-	if (result)
-		mutex->isLocked = true;
 	#endif
 	return result;
 }
@@ -188,27 +167,6 @@ void waitCond(Cond cond, Mutex mutex)
 	#elif _WIN32
 	if (SleepConditionVariableCS(&cond->handle,
 		&mutex->handle, INFINITE) != TRUE) abort();
-	#endif
-}
-void waitCondFor(Cond cond, Mutex mutex, double timeout)
-{
-	assert(cond);
-	assert(mutex);
-	assert(timeout >= 0.0);
-	assert(mutex->isLocked);
-
-	#if __linux__ || __APPLE__
-	struct timespec deadline;
-	if (clock_gettime(CLOCK_REALTIME, &deadline) != 0)
-		abort();
-
-	deadline.tv_sec += (time_t)timeout;
-	deadline.tv_nsec += (long)((timeout - (double)(time_t)timeout) * 1e9);
-
-	pthread_cond_timedwait(&cond->handle, &mutex->handle, &deadline);
-	#elif _WIN32
-	if (SleepConditionVariableCS(&cond->handle, &mutex->handle,
-		(DWORD)(timeout * 1000.0)) != TRUE) abort();
 	#endif
 }
 

@@ -116,13 +116,13 @@ bool isThreadMain(Thread thread);
  * @param[out] name pointer to the thread name string
  * @param size maximal name string capacity (including '\\0')
  */
-void getThreadName(char* name, size_t size);
+bool getThreadName(char* name, size_t size);
 
 /**
  * @brief Sets current thread name.
  * @param[in] name thread name string
  */
-void setThreadName(const char* name);
+bool setThreadName(const char* name);
 
 /**
  * @brief Sets current thread priority to foreground.

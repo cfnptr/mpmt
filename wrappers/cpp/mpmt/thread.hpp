@@ -58,21 +58,22 @@ public:
 	/**
 	 * @brief Returns current thread name.
 	 * @details See the @ref getThreadName().
+	 *
 	 * @param[out] name pointer to the thread name string
 	 * @param size maximal name string capacity (including '\\0')
 	 */
-	static void getName(char* name, size_t size) noexcept
+	static bool getName(char* name, size_t size) noexcept
 	{
-		getThreadName(name, size);
+		return getThreadName(name, size);
 	}
 	/**
 	 * @brief Sets current thread name.
 	 * @details See the @ref setThreadName().
 	 * @param[in] name thread name string
 	 */
-	static void setName(const string& name) noexcept
+	static bool setName(const string& name) noexcept
 	{
-		setThreadName(name.c_str());
+		return setThreadName(name.c_str());
 	}
 
 	/**

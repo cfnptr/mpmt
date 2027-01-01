@@ -12,10 +12,15 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
+#if defined(__linux__) && !defined(_GNU_SOURCE)
+#define _GNU_SOURCE
+#endif
+
 #include "mpmt/thread.h"
+#include "mpmt/atomic.h"
 
 #if __linux__ || __APPLE__
-#define _GNU_SOURCE
+#include <sched.h>
 #include <errno.h>
 #include <pthread.h>
 #elif _WIN32
@@ -39,7 +44,7 @@
 struct Thread_T
 {
 	THREAD handle;
-	volatile bool joined;
+	atomic_int8 joined;
 };
 typedef struct ThreadData_T
 {
@@ -49,20 +54,15 @@ typedef struct ThreadData_T
 
 #if __linux__ || __APPLE__
 static void* threadFunction(void* argument)
+#elif _WIN32
+static DWORD WINAPI threadFunction(LPVOID argument)
+#endif
 {
 	ThreadData* threadData = (ThreadData*)argument;
 	threadData->function(threadData->argument);
 	free(threadData);
-	return NULL;
-}
-#elif _WIN32
-DWORD threadFunction(LPVOID argument)
-{
-	Thread thread = (Thread)argument;
-	thread->function(thread->argument);
 	return 0;
 }
-#endif
 
 //**********************************************************************************************************************
 Thread createThread(void(*function)(void*), void* argument)
@@ -71,7 +71,7 @@ Thread createThread(void(*function)(void*), void* argument)
 
 	Thread thread = malloc(sizeof(Thread_T));
 	if(!thread) return NULL;
-	thread->joined = false;
+	thread->joined = 0;
 
 	ThreadData* threadData = malloc(sizeof(ThreadData));
 	if(!threadData)
@@ -104,7 +104,7 @@ void destroyThread(Thread thread)
 	if (!thread)
 		return;
 
-	if (!thread->joined)
+	if (!atomicLoad8(&thread->joined))
 	{
 		#if __linux__ || __APPLE__
 		if (pthread_detach(thread->handle) != 0) abort();
@@ -119,8 +119,8 @@ void destroyThread(Thread thread)
 void joinThread(Thread thread)
 {
 	assert(thread);
-	if (thread->joined) abort();
-	thread->joined = true;
+	if (atomicLoad8(&thread->joined)) abort();
+	atomicStore8(&thread->joined, 1);
 
 	#if __linux__ || __APPLE__
 	if (pthread_join(thread->handle, NULL) != 0) abort();
@@ -168,11 +168,12 @@ bool yieldThread()
 bool isThreadJoined(Thread thread)
 {
 	assert(thread);
-	return thread->joined;
+	return atomicLoad8(&thread->joined);
 }
 bool isThreadCurrent(Thread thread)
 {
 	assert(thread);
+	if (atomicLoad8(&thread->joined)) return false;
 	#if __linux__ || __APPLE__
 	return pthread_equal(pthread_self(), thread->handle) ? true : false;
 	#elif _WIN32
@@ -214,7 +215,9 @@ bool isCurrentThreadMain()
 }
 bool isThreadMain(Thread thread)
 {
+	assert(thread);
 	if (!isMainThreadSet) abort();
+	if (atomicLoad8(&thread->joined)) return false;
 	#if __linux__ || __APPLE__
 	return pthread_equal(mainThread, thread->handle) ? true : false;
 	#elif _WIN32
@@ -224,16 +227,18 @@ bool isThreadMain(Thread thread)
 
 // TODO: non unicode name support
 
-void getThreadName(char* name, size_t size)
+bool getThreadName(char* name, size_t size)
 {
 	assert(name);
 	assert(size > 0);
 
 	#if __linux__ || __APPLE__
-	if (pthread_getname_np(pthread_self(), name, size) != 0) abort();
+	if (pthread_getname_np(pthread_self(), name, size) != 0)
+		return false;
 	#elif _WIN32
 	PWSTR wideName = NULL;
-	if (FAILED(GetThreadDescription(GetCurrentThread(), &wideName))) abort();
+	if (FAILED(GetThreadDescription(GetCurrentThread(), &wideName)))
+		return false;
 
 	for (size_t i = 0; i < size; i++)
 	{
@@ -243,15 +248,19 @@ void getThreadName(char* name, size_t size)
 	}
 
 	name[size - 1] = '\0';
+	LocalFree(wideName);
 	#endif
+
+	return true;
 }
-void setThreadName(const char* name)
+bool setThreadName(const char* name)
 {
 	assert(name);
 	assert(strlen(name) < 16);
 
 	#if __linux__
-	if (pthread_setname_np(pthread_self(), name) != 0) abort();
+	if (pthread_setname_np(pthread_self(), name) != 0)
+		return false;
 	#elif __APPLE__
 	if (pthread_setname_np(name) != 0) abort();
 	#elif _WIN32
@@ -263,8 +272,14 @@ void setThreadName(const char* name)
 		wideName[i] = (WCHAR)name[i];
 	wideName[nameLength] = (WCHAR)'\0';
 
-	if (FAILED(SetThreadDescription(GetCurrentThread(), wideName))) abort();
+	HRESULT result = SetThreadDescription(GetCurrentThread(), wideName);
+	free(wideName);
+
+	if (FAILED(result))
+		return false;
 	#endif
+
+	return true;
 }
 
 //**********************************************************************************************************************

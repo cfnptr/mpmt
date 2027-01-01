@@ -145,17 +145,6 @@ void broadcastCond(Cond cond);
 void waitCond(Cond cond, Mutex mutex);
 
 /**
- * @brief Blocks the current thread until the condition variable is 
- * awakened or after the specified timeout duration.
- * 
- *
- * @param cond condition variable instance
- * @param mutex mutex instance
- * @param timeout timeout time (in seconds)
- */
-void waitCondFor(Cond cond, Mutex mutex, double timeout);
-
-/**
  * @brief Returns pointer to the native condition variable handle.
  * @warning You should not free returned pointer or use it after cond destruction.
  *
