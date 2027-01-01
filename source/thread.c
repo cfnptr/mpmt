@@ -1,4 +1,4 @@
-// Copyright 2020-2026 Nikita Fediuchin. All rights reserved.
+// Copyright 2020-2027 Nikita Fediuchin. All rights reserved.
 //
 // Licensed under the Apache License, Version 2.0 (the "License");
 // you may not use this file except in compliance with the License.
@@ -38,17 +38,21 @@
 
 struct Thread_T
 {
-	void (*function)(void*);
-	void* argument;
 	THREAD handle;
 	volatile bool joined;
 };
+typedef struct ThreadData_T
+{
+	void (*function)(void*);
+	void* argument;
+} ThreadData;
 
 #if __linux__ || __APPLE__
 static void* threadFunction(void* argument)
 {
-	Thread thread = (Thread)argument;
-	thread->function(thread->argument);
+	ThreadData* threadData = (ThreadData*)argument;
+	threadData->function(threadData->argument);
+	free(threadData);
 	return NULL;
 }
 #elif _WIN32
@@ -67,23 +71,29 @@ Thread createThread(void(*function)(void*), void* argument)
 
 	Thread thread = malloc(sizeof(Thread_T));
 	if(!thread) return NULL;
-
-	thread->function = function;
-	thread->argument = argument;
 	thread->joined = false;
 
-	#if __linux__ || __APPLE__
-	int result = pthread_create(&thread->handle, NULL, threadFunction, thread);
-	if (result != 0)
+	ThreadData* threadData = malloc(sizeof(ThreadData));
+	if(!threadData)
 	{
 		free(thread);
+		return NULL;
+	}
+	threadData->function = function;
+	threadData->argument = argument;
+	
+	#if __linux__ || __APPLE__
+	int result = pthread_create(&thread->handle, NULL, threadFunction, threadData);
+	if (result != 0)
+	{
+		free(threadData); free(thread);
 		return NULL;
 	}
 	#elif _WIN32
 	thread->handle = CreateThread(NULL, 0, threadFunction, thread, 0, NULL);
 	if (thread->handle == NULL)
 	{
-		free(thread);
+		free(threadData); free(thread);
 		return NULL;
 	}
 	#endif
