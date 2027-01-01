@@ -90,7 +90,7 @@ Thread createThread(void(*function)(void*), void* argument)
 		return NULL;
 	}
 	#elif _WIN32
-	thread->handle = CreateThread(NULL, 0, threadFunction, thread, 0, NULL);
+	thread->handle = CreateThread(NULL, 0, threadFunction, threadData, 0, NULL);
 	if (thread->handle == NULL)
 	{
 		free(threadData); free(thread);
