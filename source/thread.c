@@ -41,7 +41,7 @@ struct Thread_T
 	void (*function)(void*);
 	void* argument;
 	THREAD handle;
-	bool joined;
+	volatile bool joined;
 };
 
 #if __linux__ || __APPLE__
@@ -127,7 +127,7 @@ void sleepThread(double delay)
 	#if __linux__ || __APPLE__
 	struct timespec spec;
 	spec.tv_sec = (time_t)delay;
-	spec.tv_nsec = (long)((delay - (double)spec.tv_sec) * 1000000000.0);
+	spec.tv_nsec = (long)((delay - (double)spec.tv_sec) * 1e9);
 
 	while (true)
 	{

@@ -36,7 +36,7 @@ option(MPMT_BUILD_EXAMPLES "Build MPMT usage examples" ON)
 find_package(Threads REQUIRED)
 configure_file(cmake/defines.h.in include/mpmt/defines.h)
 
-set(MPMT_SOURCES source/sync.c source/thread.c source/thread_pool.c)
+set(MPMT_SOURCES source/sync.c source/thread.c)
 set(MPMT_INCLUDE_DIRS ${PROJECT_BINARY_DIR}/include ${PROJECT_SOURCE_DIR}/include
 	${PROJECT_SOURCE_DIR}/wrappers/cpp ${CMAKE_THREAD_LIBS_INIT})
 
@@ -74,10 +74,4 @@ if(MPMT_BUILD_TESTS)
 	add_executable(TestMpmtSync tests/test_sync.c)
 	target_link_libraries(TestMpmtSync PUBLIC mpmt-static)
 	add_test(NAME TestMpmtSync COMMAND TestMpmtSync)
-
-	add_executable(TestMpmtThreadPool tests/test_thread_pool.c)
-	target_link_libraries(TestMpmtThreadPool PUBLIC mpmt-static)
-	add_test(NAME TestMpmtThreadPool COMMAND TestMpmtThreadPool)
-
-	# TODO: test atomics
 endif()

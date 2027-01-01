@@ -98,14 +98,14 @@ void unlockMutex(Mutex mutex)
 {
 	assert(mutex);
 
+	#ifndef NDEBUG
+	mutex->isLocked = false;
+	#endif
+
 	#if __linux__ || __APPLE__
 	if (pthread_mutex_unlock(&mutex->handle) != 0) abort();
 	#elif _WIN32
 	LeaveCriticalSection(&mutex->handle);
-	#endif
-
-	#ifndef NDEBUG
-	mutex->isLocked = false;
 	#endif
 }
 bool tryLockMutex(Mutex mutex)
@@ -198,12 +198,14 @@ void waitCondFor(Cond cond, Mutex mutex, double timeout)
 	assert(mutex->isLocked);
 
 	#if __linux__ || __APPLE__
-	struct timespec delay;
-	delay.tv_sec = time(NULL) + (time_t)timeout;
-	delay.tv_nsec = (long)((timeout - (double)delay.tv_sec) * 1000000000.0);
-
-	if (pthread_cond_timedwait(&cond->handle, &mutex->handle, &delay) != 0)
+	struct timespec deadline;
+	if (clock_gettime(CLOCK_REALTIME, &deadline) != 0)
 		abort();
+
+	deadline.tv_sec += (time_t)timeout;
+	deadline.tv_nsec += (long)((timeout - (double)(time_t)timeout) * 1e9);
+
+	pthread_cond_timedwait(&cond->handle, &mutex->handle, &deadline);
 	#elif _WIN32
 	if (SleepConditionVariableCS(&cond->handle, &mutex->handle,
 		(DWORD)(timeout * 1000.0)) != TRUE) abort();
