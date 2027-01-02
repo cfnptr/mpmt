@@ -13,6 +13,7 @@
 // limitations under the License.
 
 #pragma once
+#include <stddef.h>
 #include <stdbool.h>
 
 /***********************************************************************************************************************
@@ -41,6 +42,15 @@ typedef struct Cond_T Cond_T;
  * @brief Condition variable instance.
  */
 typedef Cond_T* Cond;
+
+/**
+ * @brief Thread barrier structure.
+ */
+typedef struct Barrier_T Barrier_T;
+/**
+ * @brief Thread barrier instance.
+ */
+typedef Barrier_T* Barrier;
 
 /**
  * @brief Create a new mutex instance.
@@ -151,3 +161,47 @@ void waitCond(Cond cond, Mutex mutex);
  * @param cond condition variable instance
  */
 const void* getCondNative(Cond cond);
+
+/***********************************************************************************************************************
+ * @brief Create a new thread barrier instance.
+ * @note You should destroy created barrier instance manually.
+ *
+ * @details
+ * The barrier is a reusable synchronization primitive that blocks a group of threads
+ * until all expected threads have arrived at the barrier point.
+ *
+ * @param count expected number of participating threads (must be greater than 0)
+ * @return A new barrier instance on success, otherwise NULL.
+ */
+Barrier createBarrier(size_t count);
+
+/**
+ * @brief Destroys barrier instance.
+ * @param barrier barrier instance or NULL
+ */
+void destroyBarrier(Barrier barrier);
+
+/**
+ * @brief Arrives at the barrier and blocks until all expected threads arrive.
+ *
+ * @details
+ * Blocks the calling thread until the expected number of threads have called
+ * waitBarrier() for the current phase. Once all threads arrive, all waiting
+ * threads are unblocked and the barrier resets for the next phase.
+ *
+ * @param barrier barrier instance
+ * @return True for the single thread that completed the phase, otherwise false.
+ */
+bool waitBarrier(Barrier barrier);
+
+/**
+ * @brief Arrives at the barrier and decrements the expected thread count.
+ *
+ * @details
+ * Decrements the expected thread count for the current and all subsequent phases
+ * without blocking the calling thread. If all remaining expected threads are
+ * already waiting at the barrier, they are unblocked and the next phase begins.
+ *
+ * @param barrier barrier instance
+ */
+void dropBarrier(Barrier barrier);

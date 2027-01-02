@@ -40,6 +40,15 @@ struct Cond_T
 	COND handle;
 };
 
+struct Barrier_T
+{
+	MUTEX mutex;
+	COND cond;
+	size_t expected;
+	size_t waiting;
+	size_t phase;
+};
+
 Mutex createMutex()
 {
 	Mutex mutex = malloc(sizeof(Mutex_T));
@@ -173,4 +182,126 @@ void waitCond(Cond cond, Mutex mutex)
 const void* getCondNative(Cond cond)
 {
 	return &cond->handle;
+}
+
+//**********************************************************************************************************************
+static inline void lockBarrierMutex(MUTEX* mutex)
+{
+	#if __linux__ || __APPLE__
+	if (pthread_mutex_lock(mutex) != 0) abort();
+	#elif _WIN32
+	EnterCriticalSection(mutex);
+	#endif
+}
+static inline void unlockBarrierMutex(MUTEX* mutex)
+{
+	#if __linux__ || __APPLE__
+	if (pthread_mutex_unlock(mutex) != 0) abort();
+	#elif _WIN32
+	LeaveCriticalSection(mutex);
+	#endif
+}
+static inline void broadcastBarrierCond(COND* cond)
+{
+	#if __linux__ || __APPLE__
+	if (pthread_cond_broadcast(cond) != 0) abort();
+	#elif _WIN32
+	WakeAllConditionVariable(cond);
+	#endif
+}
+static inline void waitBarrierCond(COND* cond, MUTEX* mutex)
+{
+	#if __linux__ || __APPLE__
+	if (pthread_cond_wait(cond, mutex) != 0) abort();
+	#elif _WIN32
+	if (SleepConditionVariableCS(cond, mutex, INFINITE) != TRUE) abort();
+	#endif
+}
+
+Barrier createBarrier(size_t count)
+{
+	assert(count > 0);
+	if (count == 0)
+		return NULL;
+
+	Barrier barrier = malloc(sizeof(Barrier_T));
+	if (!barrier)
+		return NULL;
+
+	#if __linux__ || __APPLE__
+	if (pthread_mutex_init(&barrier->mutex, NULL) != 0)
+	{
+		free(barrier);
+		return NULL;
+	}
+	if (pthread_cond_init(&barrier->cond, NULL) != 0)
+	{
+		pthread_mutex_destroy(&barrier->mutex);
+		free(barrier);
+		return NULL;
+	}
+	#elif _WIN32
+	InitializeCriticalSection(&barrier->mutex);
+	InitializeConditionVariable(&barrier->cond);
+	#endif
+
+	barrier->expected = count;
+	barrier->waiting = 0;
+	barrier->phase = 0;
+	return barrier;
+}
+void destroyBarrier(Barrier barrier)
+{
+	if (!barrier)
+		return;
+
+	#if __linux__ || __APPLE__
+	if (pthread_cond_destroy(&barrier->cond) != 0) abort();
+	if (pthread_mutex_destroy(&barrier->mutex) != 0) abort();
+	#elif _WIN32
+	DeleteCriticalSection(&barrier->mutex);
+	#endif
+	free(barrier);
+}
+
+bool waitBarrier(Barrier barrier)
+{
+	assert(barrier);
+	lockBarrierMutex(&barrier->mutex);
+
+	assert(barrier->expected > 0);
+	size_t phase = barrier->phase;
+	barrier->waiting++;
+
+	if (barrier->waiting >= barrier->expected)
+	{
+		barrier->waiting = 0;
+		barrier->phase++;
+		broadcastBarrierCond(&barrier->cond);
+		unlockBarrierMutex(&barrier->mutex);
+		return true;
+	}
+
+	while (barrier->phase == phase)
+		waitBarrierCond(&barrier->cond, &barrier->mutex);
+
+	unlockBarrierMutex(&barrier->mutex);
+	return false;
+}
+void dropBarrier(Barrier barrier)
+{
+	assert(barrier);
+	lockBarrierMutex(&barrier->mutex);
+
+	assert(barrier->expected > 0);
+	barrier->expected--;
+
+	if (barrier->waiting > 0 && barrier->waiting >= barrier->expected)
+	{
+		barrier->waiting = 0;
+		barrier->phase++;
+		broadcastBarrierCond(&barrier->cond);
+	}
+
+	unlockBarrierMutex(&barrier->mutex);
 }
