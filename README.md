@@ -9,6 +9,7 @@ See the [documentation](https://cfnptr.github.io/mpmt).
 
 * Mutex (Mutual exclusion)
 * Cond (Condition variable)
+* Barrier (Thread synchronization barrier)
 * Thread (sleep, yield, etc.)
 * Atomics (fetch add)
 * Supports Windows, macOS and Linux
